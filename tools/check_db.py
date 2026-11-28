@@ -6,7 +6,17 @@ Usage: python check_db.py
 import sqlite3
 import os
 
-DB_PATH = r"C:\Users\ayaba\sensors.db"
+import sys
+
+# Base alimentee en direct par Node-RED ; a defaut, copie livree a cote du script.
+# Un autre chemin peut etre donne en argument : python check_db.py <chemin.db>
+NODERED_DB = r"C:\Users\ayaba\sensors.db"
+LOCAL_DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sensors.db")
+if len(sys.argv) > 1:
+    DB_PATH = sys.argv[1]
+else:
+    DB_PATH = NODERED_DB if os.path.exists(NODERED_DB) else LOCAL_DB
+print(f"Base : {DB_PATH}")
 
 if not os.path.exists(DB_PATH):
     print(f"[!] La base {DB_PATH} n'existe pas encore.")

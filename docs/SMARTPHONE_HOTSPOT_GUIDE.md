@@ -1,87 +1,97 @@
-# Démonstration sur Point d'Accès Mobile (Smartphone)
+# D�monstration sur Point d'Acc�s Mobile (Smartphone)
 
-## Système IoT STM32L475 / MQTT / Node-RED / SQLite
+## Syst�me IoT STM32L475 / MQTT / Node-RED / SQLite
 **Auteur :** Eya Badri
 
 ---
 
-### 🎯 Objectif : Démonstration 100% Autonome
+### ?? Objectif : D�monstration 100% Autonome
 
-Lors d'une présentation ou soutenance :
-1. **Les réseaux d'entreprise ou d'université bloquent souvent l'IoT** : présence d'un portail captif, d'authentification WPA2-Enterprise (802.1X non supportée par le module Wi-Fi de la carte), ou d'isolation des clients (AP Isolation empêchant la carte de contacter le PC sur le port 1883).
-2. **Autonomie totale** : en transformant un smartphone en routeur Wi-Fi de poche, le PC et la carte STM32 communiquent sur un réseau local privé et stable, n'importe où, sans dépendre d'une box internet.
-3. **Supervision mobile** : le Dashboard Node-RED peut être ouvert directement sur le navigateur du smartphone.
+Lors d'une pr�sentation ou soutenance :
+1. **Les r�seaux d'entreprise ou d'universit� bloquent souvent l'IoT** : pr�sence d'un portail captif, d'authentification WPA2-Enterprise (802.1X non support�e par le module Wi-Fi de la carte), ou d'isolation des clients (AP Isolation emp�chant la carte de contacter le PC sur le port 1883).
+2. **Autonomie totale** : en transformant un smartphone en routeur Wi-Fi de poche, le PC et la carte STM32 communiquent sur un r�seau local priv� et stable, n'importe o�, sans d�pendre d'une box internet.
+3. **Supervision mobile** : le Dashboard Node-RED peut �tre ouvert directement sur le navigateur du smartphone.
 
 ---
 
-### 🌐 Architecture Réseau Cible
+### ?? Architecture R�seau Cible
 
 ```
-                      ┌───────────────────────────────────────┐
-                      │         SMARTPHONE (Point d'Accès)     │
-                      │  • Routeur Wi-Fi 2.4 GHz + Serveur DHCP│
-                      │  • IP Passerelle : ex. 192.168.43.1   │
-                      └──────────────────┬────────────────────┘
-                                         │
-                 ┌───────────────────────┴────────────────────────┐
-                 ▼ (Wi-Fi)                                        ▼ (Wi-Fi)
-   ┌───────────────────────────┐                    ┌───────────────────────────┐
-   │       CARTE STM32L475     │                    │        PC WINDOWS         │
-   │  • Module ISM43362        │                    │  • Broker Mosquitto :1883 │
-   │  • Client MQTT Publisher  │                    │  • Node-RED Server :1880  │
-   │  • IP : ex. 192.168.43.15 │ ─── MQTT :1883 ──► │  • Base SQLite sensors.db │
-   └───────────────────────────┘                    │  • IP : ex. 192.168.43.20 │
-                                                    └─────────────┬─────────────┘
-                                                                  │
-                                                Naviguer vers     │
+                      +---------------------------------------+
+                      �         SMARTPHONE (Point d'Acc�s)     �
+                      �  � Routeur Wi-Fi 2.4 GHz + Serveur DHCP�
+                      �  � IP Passerelle : ex. 192.168.43.1   �
+                      +---------------------------------------+
+                                         �
+                 +------------------------------------------------+
+                 ? (Wi-Fi)                                        ? (Wi-Fi)
+   +---------------------------+                    +---------------------------+
+   �       CARTE STM32L475     �                    �        PC WINDOWS         �
+   �  � Module ISM43362        �                    �  � Broker Mosquitto :1883 �
+   �  � Client MQTT Publisher  �                    �  � Node-RED Server :1880  �
+   �  � IP : ex. 192.168.43.15 � --- MQTT :1883 --? �  � Base SQLite sensors.db �
+   +---------------------------+                    �  � IP : ex. 192.168.43.20 �
+                                                    +---------------------------+
+                                                                  �
+                                                Naviguer vers     �
                                              http://192.168.43.20:1880/ui
-                                                                  │
-                                                    ┌─────────────▼─────────────┐
-                                                    │ Navigateur du SMARTPHONE  │
-                                                    │  (Dashboard en direct !)  │
-                                                    └───────────────────────────┘
+                                                                  �
+                                                    +-------------?-------------+
+                                                    � Navigateur du SMARTPHONE  �
+                                                    �  (Dashboard en direct !)  �
+                                                    +---------------------------+
 ```
 
 ---
 
-### 📋 Procédure Pas-à-Pas
+### ?? Proc�dure Pas-�-Pas
 
-#### Étape 1 : Configuration du Point d'Accès sur le Smartphone
-> **Règle essentielle pour la STM32L475** : Le module Wi-Fi Inventek ISM43362 ne supporte que la bande **2.4 GHz**.
-- Activer le partage de connexion / Point d'accès mobile sur le smartphone.
-- Régler la bande de fréquence sur **2.4 GHz** (sur Android : *Paramètres > Point d'accès > Bande 2.4 GHz* ; sur iPhone : activer *« Maximiser la compatibilité »*).
-- Définir un mot de passe WPA2 simple.
+#### �tape 1 : Configuration du Point d'Acc�s sur le Smartphone
+> **R�gle essentielle pour la STM32L475** : Le module Wi-Fi Inventek ISM43362 ne supporte que la bande **2.4 GHz**.
+- Activer le partage de connexion / Point d'acc�s mobile sur le smartphone.
+- R�gler la bande de fr�quence sur **2.4 GHz** (sur Android : *Param�tres > Point d'acc�s > Bande 2.4 GHz* ; sur iPhone : activer *� Maximiser la compatibilit� �*).
+- D�finir un mot de passe WPA2 simple.
 
-#### Étape 2 : Connexion du PC et Identification de l'IP
-1. Connecter le PC Windows au réseau Wi-Fi du smartphone.
+#### �tape 2 : Connexion du PC et Identification de l'IP
+1. Connecter le PC Windows au r�seau Wi-Fi du smartphone.
 2. Ouvrir PowerShell et taper : `ipconfig`
-3. Noter l'adresse IPv4 sous la carte réseau sans fil (ex: `192.168.43.20`).
-4. Vérifier que Mosquitto et Node-RED sont démarrés.
+3. Noter l'adresse IPv4 sous la carte r�seau sans fil (ex: `192.168.43.20`).
+4. V�rifier que Mosquitto et Node-RED sont d�marr�s.
 
-#### Étape 3 : Configuration du Firmware et Flashage
+#### �tape 3 : Configuration du Firmware et Flashage
 1. Dans `wifi_credentials.h` :
-   - Sélectionner le profil 3 : `#define WIFI_PROFILE 3`
-   - Définir le SSID et mot de passe du hotspot.
-2. Dans `main.c` :
-   - Mettre à jour l'adresse IP du broker avec l'IP du PC relevée à l'étape 2 :
+   - S�lectionner le profil 3 : `#define WIFI_PROFILE 3`
+   - Renseigner le SSID et mot de passe du hotspot.
+   - Mettre � jour `BROKER_IP` avec l'IP du PC relev�e � l'�tape 2 :
      ```c
-     uint8_t broker_ip[4] = { 192, 168, 43, 20 };
+     #define BROKER_IP  {192, 168, 43, 20}
      ```
-3. Compiler et flasher la carte dans STM32CubeIDE.
+2. Compiler et flasher la carte dans STM32CubeIDE (`Ctrl+B`, puis Run).
 
-#### Étape 4 : Consultation du Dashboard sur Smartphone
+#### �tape 4 : V�rification de la Connexion
+1. Ouvrir un terminal s�rie (115200 baud, 8N1).
+2. La carte affiche :
+   - Scan Wi-Fi avec RSSI et canal du hotspot
+   - `WiFi: Connected` puis `WiFi: board IP = 192.168.43.xx`
+   - `TCP: Connected to broker`
+   - `MQTT: CONNACK accepted`
+3. Les mesures d�filent toutes les secondes.
+
+#### �tape 5 : Consultation du Dashboard sur Smartphone
 1. Ouvrir Chrome ou Safari sur le smartphone.
 2. Naviguer vers : `http://<IP_DU_PC>:1880/ui` (ex: `http://192.168.43.20:1880/ui`).
-3. Le tableau de bord affiche les jauges et courbes en temps réel.
+3. Le tableau de bord affiche les jauges et courbes en temps r�el.
 
-> **Consommation 4G/5G :** Le trafic MQTT et HTTP s'effectue **100% en réseau local (LAN)**. Aucune donnée mobile n'est consommée.
+> **Consommation 4G/5G :** Le trafic MQTT et HTTP s'effectue **100% en r�seau local (LAN)**. Aucune donn�e mobile n'est consomm�e.
 
 ---
 
-### ⚠️ Tableau de Dépannage Rapide
+### ?? Tableau de D�pannage Rapide
 
-| Symptôme | Cause Probable | Solution |
+| Sympt�me | Cause Probable | Solution |
 | :--- | :--- | :--- |
-| `WIFI_Connect Error` | Hotspot configuré en 5 GHz | Forcer la fréquence 2.4 GHz sur le smartphone. |
-| `TCP Connect Error` | L'IP du PC a changé via DHCP | Refaire `ipconfig` et mettre à jour `broker_ip` dans `main.c`. |
-| Dashboard inaccessible sur mobile | Port 1880 bloqué par pare-feu | Autoriser Node-RED dans le Pare-feu Windows Defender. |
+| `WIFI_Connect Error` | Hotspot configur� en 5 GHz | Forcer la fr�quence 2.4 GHz sur le smartphone. |
+| `TCP Connect Error` | L'IP du PC a chang� via DHCP | Refaire `ipconfig` et mettre � jour `BROKER_IP` dans `wifi_credentials.h`. |
+| Dashboard inaccessible sur mobile | Port 1880 bloqu� par pare-feu | Autoriser Node-RED dans le Pare-feu Windows Defender. |
+| La carte ne voit pas le hotspot | SSID trop long ou caract�res sp�ciaux | Utiliser un SSID court et ASCII (ex: `Demo_IoT`). |
+| Reconnexion toutes les 5 s | Mot de passe incorrect dans le firmware | V�rifier `WIFI_PASSWORD` dans `wifi_credentials.h`. |

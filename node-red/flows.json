@@ -1,5 +1,13 @@
 [
     {
+        "id": "a8de9c70f7c0c84f",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
         "id": "mqtt_broker_1",
         "type": "mqtt-broker",
         "name": "Mosquitto Local",
@@ -48,137 +56,302 @@
         "width": "12"
     },
     {
+        "id": "e8783516ded29d28",
+        "type": "ui_base",
+        "theme": {
+            "name": "theme-light",
+            "lightTheme": {
+                "default": "#0094CE",
+                "baseColor": "#0094CE",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+                "edited": false
+            },
+            "darkTheme": {
+                "default": "#097479",
+                "baseColor": "#097479",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+                "edited": false
+            },
+            "customTheme": {
+                "name": "Untitled Theme 1",
+                "default": "#4B7930",
+                "baseColor": "#4B7930",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+            },
+            "themeState": {
+                "base-color": {
+                    "default": "#0094CE",
+                    "value": "#0094CE",
+                    "edited": false
+                },
+                "page-titlebar-backgroundColor": {
+                    "value": "#0094CE",
+                    "edited": false
+                },
+                "page-backgroundColor": {
+                    "value": "#fafafa",
+                    "edited": false
+                },
+                "page-sidebar-backgroundColor": {
+                    "value": "#ffffff",
+                    "edited": false
+                },
+                "group-textColor": {
+                    "value": "#1bbfff",
+                    "edited": false
+                },
+                "group-borderColor": {
+                    "value": "#ffffff",
+                    "edited": false
+                },
+                "group-backgroundColor": {
+                    "value": "#ffffff",
+                    "edited": false
+                },
+                "widget-textColor": {
+                    "value": "#111111",
+                    "edited": false
+                },
+                "widget-backgroundColor": {
+                    "value": "#0094ce",
+                    "edited": false
+                },
+                "widget-borderColor": {
+                    "value": "#ffffff",
+                    "edited": false
+                },
+                "base-font": {
+                    "value": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+                }
+            },
+            "angularTheme": {
+                "primary": "indigo",
+                "accents": "blue",
+                "warn": "red",
+                "background": "grey",
+                "palette": "light"
+            }
+        },
+        "site": {
+            "name": "Node-RED Dashboard",
+            "hideToolbar": "false",
+            "allowSwipe": "false",
+            "lockMenu": "false",
+            "allowTempTheme": "true",
+            "dateFormat": "DD/MM/YYYY",
+            "sizes": {
+                "sx": 48,
+                "sy": 48,
+                "gx": 6,
+                "gy": 6,
+                "cx": 6,
+                "cy": 6,
+                "px": 0,
+                "py": 0
+            }
+        }
+    },
+    {
         "id": "n_mqtt_temp",
         "type": "mqtt in",
+        "z": "a8de9c70f7c0c84f",
         "name": "MQTT /temperature",
         "topic": "/temperature",
         "qos": "0",
         "datatype": "utf8",
         "broker": "mqtt_broker_1",
-        "x": 130,
-        "y": 80,
-        "wires": [["n_merge"]]
+        "inputs": 0,
+        "x": 990,
+        "y": 100,
+        "wires": [
+            [
+                "n_merge"
+            ]
+        ]
     },
     {
         "id": "n_mqtt_hum",
         "type": "mqtt in",
+        "z": "a8de9c70f7c0c84f",
         "name": "MQTT /humidite",
         "topic": "/humidite",
         "qos": "0",
         "datatype": "utf8",
         "broker": "mqtt_broker_1",
-        "x": 130,
-        "y": 140,
-        "wires": [["n_merge"]]
+        "inputs": 0,
+        "x": 990,
+        "y": 160,
+        "wires": [
+            [
+                "n_merge"
+            ]
+        ]
     },
     {
         "id": "n_mqtt_pres",
         "type": "mqtt in",
+        "z": "a8de9c70f7c0c84f",
         "name": "MQTT /pression",
         "topic": "/pression",
         "qos": "0",
         "datatype": "utf8",
         "broker": "mqtt_broker_1",
-        "x": 130,
-        "y": 200,
-        "wires": [["n_merge"]]
+        "inputs": 0,
+        "x": 990,
+        "y": 220,
+        "wires": [
+            [
+                "n_merge"
+            ]
+        ]
     },
     {
         "id": "n_merge",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "Merge + Timestamp",
-        "func": "// Accumulate the 3 topics, then emit one combined message\nvar data = flow.get('pending') || {};\nvar topic = msg.topic;\nvar value = parseFloat(msg.payload);\n\nif (topic === '/temperature') data.temperature = value;\nelse if (topic === '/humidite')  data.humidite = value;\nelse if (topic === '/pression')  data.pression = value;\n\nflow.set('pending', data);\n\n// When all 3 are present, emit and reset\nif (data.temperature !== undefined && data.humidite !== undefined && data.pression !== undefined) {\n    var now = new Date();\n    var ts = now.toISOString().replace('T',' ').substring(0,19);\n    var out = {\n        payload: {\n            timestamp: ts,\n            temperature: data.temperature,\n            humidite: data.humidite,\n            pression: data.pression\n        }\n    };\n    flow.set('pending', {});\n    return out;\n}\nreturn null;",
+        "func": "// Accumulate the 3 topics, then emit one combined message\nvar data = flow.get('pending') || {};\nvar topic = msg.topic;\nvar value = parseFloat(msg.payload);\n\nif (topic === '/temperature') data.temperature = value;\nelse if (topic === '/humidite')  data.humidite = value;\nelse if (topic === '/pression')  data.pression = value;\n\nflow.set('pending', data);\n\n// When all 3 are present, emit and reset\nif (data.temperature !== undefined && data.humidite !== undefined && data.pression !== undefined) {\n    var now = new Date();\n    var ts = now.toLocaleString('sv-SE');  // heure locale : AAAA-MM-JJ hh:mm:ss\n    var out = {\n        payload: {\n            timestamp: ts,\n            temperature: data.temperature,\n            humidite: data.humidite,\n            pression: data.pression\n        }\n    };\n    flow.set('pending', {});\n    return out;\n}\nreturn null;",
         "outputs": 1,
-        "x": 370,
-        "y": 140,
-        "wires": [["n_insert", "n_chart_t", "n_chart_h", "n_chart_p", "n_gauge_t", "n_gauge_h", "n_gauge_p", "n_debug"]]
+        "x": 1230,
+        "y": 160,
+        "wires": [
+            [
+                "n_insert",
+                "n_chart_t",
+                "n_chart_h",
+                "n_chart_p",
+                "n_gauge_t",
+                "n_gauge_h",
+                "n_gauge_p",
+                "n_debug"
+            ]
+        ]
     },
     {
         "id": "n_debug",
         "type": "debug",
+        "z": "a8de9c70f7c0c84f",
         "name": "Debug capteurs",
         "active": true,
         "tosidebar": true,
-        "x": 590,
-        "y": 300
+        "x": 1450,
+        "y": 320,
+        "wires": []
     },
     {
         "id": "n_create_table",
         "type": "inject",
+        "z": "a8de9c70f7c0c84f",
         "name": "Créer table (au démarrage)",
-        "props": [{"p": "topic", "vt": "str"}],
-        "topic": "CREATE TABLE IF NOT EXISTS measurements (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL DEFAULT (datetime('now','localtime')), temperature REAL, humidite REAL, pression REAL);",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
         "once": true,
         "onceDelay": "1",
-        "x": 170,
-        "y": 340,
-        "wires": [["n_sqlite_create"]]
+        "topic": "CREATE TABLE IF NOT EXISTS measurements (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL DEFAULT (datetime('now','localtime')), temperature REAL, humidite REAL, pression REAL);",
+        "x": 1030,
+        "y": 360,
+        "wires": [
+            [
+                "n_sqlite_create"
+            ]
+        ]
     },
     {
         "id": "n_sqlite_create",
         "type": "sqlite",
-        "name": "SQLite: create table",
+        "z": "a8de9c70f7c0c84f",
         "mydb": "sqlite_db_1",
         "sqlquery": "msg.topic",
         "sql": "",
-        "x": 430,
-        "y": 340,
-        "wires": [[]]
+        "name": "SQLite: create table",
+        "x": 1290,
+        "y": 360,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "n_insert",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "Préparer INSERT",
         "func": "var d = msg.payload;\nmsg.topic = \"INSERT INTO measurements (timestamp, temperature, humidite, pression) VALUES ($ts, $temp, $hum, $pres)\";\nmsg.payload = [d.timestamp, d.temperature, d.humidite, d.pression];\nreturn msg;",
         "outputs": 1,
-        "x": 590,
-        "y": 80,
-        "wires": [["n_sqlite_insert"]]
+        "x": 1450,
+        "y": 100,
+        "wires": [
+            [
+                "n_sqlite_insert"
+            ]
+        ]
     },
     {
         "id": "n_sqlite_insert",
         "type": "sqlite",
-        "name": "SQLite: INSERT",
+        "z": "a8de9c70f7c0c84f",
         "mydb": "sqlite_db_1",
         "sqlquery": "msg.topic",
         "sql": "",
-        "x": 790,
-        "y": 80,
-        "wires": [[]]
+        "name": "SQLite: INSERT",
+        "x": 1650,
+        "y": 100,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "n_chart_t",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "→ chart Temp",
         "func": "return { payload: msg.payload.temperature, topic: 'Température (°C)' };",
         "outputs": 1,
-        "x": 580,
-        "y": 140,
-        "wires": [["n_ui_chart_t"]]
+        "x": 1440,
+        "y": 160,
+        "wires": [
+            [
+                "n_ui_chart_t"
+            ]
+        ]
     },
     {
         "id": "n_chart_h",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "→ chart Hum",
         "func": "return { payload: msg.payload.humidite, topic: 'Humidité (%)' };",
         "outputs": 1,
-        "x": 580,
-        "y": 180,
-        "wires": [["n_ui_chart_h"]]
+        "x": 1440,
+        "y": 200,
+        "wires": [
+            [
+                "n_ui_chart_h"
+            ]
+        ]
     },
     {
         "id": "n_chart_p",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "→ chart Pres",
         "func": "return { payload: msg.payload.pression, topic: 'Pression (hPa)' };",
         "outputs": 1,
-        "x": 580,
-        "y": 220,
-        "wires": [["n_ui_chart_p"]]
+        "x": 1440,
+        "y": 240,
+        "wires": [
+            [
+                "n_ui_chart_p"
+            ]
+        ]
     },
     {
         "id": "n_ui_chart_t",
         "type": "ui_chart",
+        "z": "a8de9c70f7c0c84f",
         "name": "Température",
         "group": "dashboard_group_charts",
         "order": 1,
@@ -196,13 +369,20 @@
         "removeOlderUnit": "60",
         "cutout": 0,
         "useOneColor": false,
-        "colors": ["#e74c3c"],
-        "x": 790,
-        "y": 140
+        "colors": [
+            "#e74c3c"
+        ],
+        "outputs": 1,
+        "x": 1650,
+        "y": 160,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "n_ui_chart_h",
         "type": "ui_chart",
+        "z": "a8de9c70f7c0c84f",
         "name": "Humidité",
         "group": "dashboard_group_charts",
         "order": 2,
@@ -219,13 +399,20 @@
         "removeOlderPoints": "",
         "removeOlderUnit": "60",
         "cutout": 0,
-        "colors": ["#3498db"],
-        "x": 790,
-        "y": 180
+        "colors": [
+            "#3498db"
+        ],
+        "outputs": 1,
+        "x": 1650,
+        "y": 200,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "n_ui_chart_p",
         "type": "ui_chart",
+        "z": "a8de9c70f7c0c84f",
         "name": "Pression",
         "group": "dashboard_group_charts",
         "order": 3,
@@ -242,43 +429,65 @@
         "removeOlderPoints": "",
         "removeOlderUnit": "60",
         "cutout": 0,
-        "colors": ["#2ecc71"],
-        "x": 790,
-        "y": 220
+        "colors": [
+            "#2ecc71"
+        ],
+        "outputs": 1,
+        "x": 1650,
+        "y": 240,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "n_gauge_t",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "→ gauge T",
         "func": "return { payload: msg.payload.temperature };",
         "outputs": 1,
-        "x": 580,
-        "y": 400,
-        "wires": [["n_ui_gauge_t"]]
+        "x": 1440,
+        "y": 420,
+        "wires": [
+            [
+                "n_ui_gauge_t"
+            ]
+        ]
     },
     {
         "id": "n_gauge_h",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "→ gauge H",
         "func": "return { payload: msg.payload.humidite };",
         "outputs": 1,
-        "x": 580,
-        "y": 440,
-        "wires": [["n_ui_gauge_h"]]
+        "x": 1440,
+        "y": 460,
+        "wires": [
+            [
+                "n_ui_gauge_h"
+            ]
+        ]
     },
     {
         "id": "n_gauge_p",
         "type": "function",
+        "z": "a8de9c70f7c0c84f",
         "name": "→ gauge P",
         "func": "return { payload: msg.payload.pression };",
         "outputs": 1,
-        "x": 580,
-        "y": 480,
-        "wires": [["n_ui_gauge_p"]]
+        "x": 1440,
+        "y": 500,
+        "wires": [
+            [
+                "n_ui_gauge_p"
+            ]
+        ]
     },
     {
         "id": "n_ui_gauge_t",
         "type": "ui_gauge",
+        "z": "a8de9c70f7c0c84f",
         "name": "Température",
         "group": "dashboard_group_gauges",
         "order": 1,
@@ -290,15 +499,21 @@
         "format": "{{value | number:1}}",
         "min": "15",
         "max": "45",
-        "colors": ["#3498db","#e8e800","#e74c3c"],
+        "colors": [
+            "#3498db",
+            "#e8e800",
+            "#e74c3c"
+        ],
         "seg1": "25",
         "seg2": "35",
-        "x": 790,
-        "y": 400
+        "x": 1650,
+        "y": 420,
+        "wires": []
     },
     {
         "id": "n_ui_gauge_h",
         "type": "ui_gauge",
+        "z": "a8de9c70f7c0c84f",
         "name": "Humidité",
         "group": "dashboard_group_gauges",
         "order": 2,
@@ -310,15 +525,21 @@
         "format": "{{value | number:1}}",
         "min": "20",
         "max": "100",
-        "colors": ["#e74c3c","#2ecc71","#3498db"],
+        "colors": [
+            "#e74c3c",
+            "#2ecc71",
+            "#3498db"
+        ],
         "seg1": "40",
         "seg2": "70",
-        "x": 790,
-        "y": 440
+        "x": 1650,
+        "y": 460,
+        "wires": []
     },
     {
         "id": "n_ui_gauge_p",
         "type": "ui_gauge",
+        "z": "a8de9c70f7c0c84f",
         "name": "Pression",
         "group": "dashboard_group_gauges",
         "order": 3,
@@ -330,45 +551,241 @@
         "format": "{{value | number:1}}",
         "min": "980",
         "max": "1050",
-        "colors": ["#e74c3c","#e8e800","#2ecc71"],
+        "colors": [
+            "#e74c3c",
+            "#e8e800",
+            "#2ecc71"
+        ],
         "seg1": "1000",
         "seg2": "1030",
-        "x": 790,
-        "y": 480
+        "x": 1650,
+        "y": 500,
+        "wires": []
     },
     {
         "id": "n_query_inject",
         "type": "inject",
+        "z": "a8de9c70f7c0c84f",
         "name": "Rafraîchir table (30s)",
         "repeat": "30",
         "once": true,
         "onceDelay": "3",
         "topic": "SELECT id, timestamp, temperature, humidite, pression FROM measurements ORDER BY id DESC LIMIT 50",
-        "x": 170,
-        "y": 500,
-        "wires": [["n_sqlite_select"]]
+        "x": 1030,
+        "y": 520,
+        "wires": [
+            [
+                "n_sqlite_select"
+            ]
+        ]
     },
     {
         "id": "n_sqlite_select",
         "type": "sqlite",
-        "name": "SQLite: SELECT",
+        "z": "a8de9c70f7c0c84f",
         "mydb": "sqlite_db_1",
         "sqlquery": "msg.topic",
         "sql": "",
-        "x": 410,
-        "y": 500,
-        "wires": [["n_ui_table"]]
+        "name": "SQLite: SELECT",
+        "x": 1270,
+        "y": 520,
+        "wires": [
+            [
+                "n_ui_table"
+            ]
+        ]
     },
     {
         "id": "n_ui_table",
         "type": "ui_template",
-        "name": "Table historique",
+        "z": "a8de9c70f7c0c84f",
         "group": "dashboard_group_table",
+        "name": "Table historique",
         "order": 1,
         "width": "12",
         "height": "10",
         "format": "<style>\n  table.sensor-table { width:100%; border-collapse:collapse; font-size:13px; }\n  table.sensor-table th { background:#2c3e50; color:white; padding:6px 8px; text-align:left; }\n  table.sensor-table td { padding:5px 8px; border-bottom:1px solid #ddd; }\n  table.sensor-table tr:nth-child(even) { background:#f8f9fa; }\n</style>\n<table class=\"sensor-table\">\n  <tr><th>#</th><th>Horodatage</th><th>T (°C)</th><th>H (%)</th><th>P (hPa)</th></tr>\n  <tr ng-repeat=\"row in msg.payload\">\n    <td>{{row.id}}</td>\n    <td>{{row.timestamp}}</td>\n    <td>{{row.temperature}}</td>\n    <td>{{row.humidite}}</td>\n    <td>{{row.pression}}</td>\n  </tr>\n</table>",
-        "x": 610,
-        "y": 500
+        "x": 1470,
+        "y": 520,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "dashboard_group_status",
+        "type": "ui_group",
+        "name": "État de la carte",
+        "tab": "dashboard_tab_1",
+        "order": 4,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "n_mqtt_etat",
+        "type": "mqtt in",
+        "z": "a8de9c70f7c0c84f",
+        "name": "MQTT /etat (LWT)",
+        "topic": "/etat",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "mqtt_broker_1",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 990,
+        "y": 600,
+        "wires": [
+            [
+                "n_fmt_etat"
+            ]
+        ]
+    },
+    {
+        "id": "n_fmt_etat",
+        "type": "function",
+        "z": "a8de9c70f7c0c84f",
+        "name": "Mise en forme état",
+        "func": "// /etat : \"online\" publie (retenu) par la carte a chaque connexion,\n// \"offline\" publie par le broker (Last Will) si la carte disparait.\nvar heure = new Date().toLocaleTimeString('fr-FR');\nif (msg.payload === 'online') {\n    msg.payload = '<span style=\"color:#27ae60\">&#9679; Connectée</span> (depuis ' + heure + ')';\n} else {\n    msg.payload = '<span style=\"color:#c0392b\">&#9679; Déconnectée</span> (depuis ' + heure + ')';\n}\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1220,
+        "y": 600,
+        "wires": [
+            [
+                "n_ui_etat"
+            ]
+        ]
+    },
+    {
+        "id": "n_ui_etat",
+        "type": "ui_text",
+        "z": "a8de9c70f7c0c84f",
+        "group": "dashboard_group_status",
+        "order": 1,
+        "width": "6",
+        "height": "1",
+        "name": "État carte",
+        "label": "Carte STM32",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 1440,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "n_mqtt_secousse",
+        "type": "mqtt in",
+        "z": "a8de9c70f7c0c84f",
+        "name": "MQTT /secousse",
+        "topic": "/secousse",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "mqtt_broker_1",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 990,
+        "y": 680,
+        "wires": [
+            [
+                "n_fmt_secousse"
+            ]
+        ]
+    },
+    {
+        "id": "n_fmt_secousse",
+        "type": "function",
+        "z": "a8de9c70f7c0c84f",
+        "name": "Alerte secousse",
+        "func": "// /secousse : amplitude de l'acceleration en mg (seuil 1500 mg)\nvar g = (parseFloat(msg.payload) / 1000).toFixed(2);\nvar heure = new Date().toLocaleTimeString('fr-FR');\nvar toast = { topic: 'Secousse détectée', payload: 'Amplitude ' + g + ' g à ' + heure };\nvar texte = { payload: g + ' g à ' + heure };\nreturn [toast, texte];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1220,
+        "y": 680,
+        "wires": [
+            [
+                "n_ui_toast_secousse"
+            ],
+            [
+                "n_ui_secousse"
+            ]
+        ]
+    },
+    {
+        "id": "n_ui_toast_secousse",
+        "type": "ui_toast",
+        "z": "a8de9c70f7c0c84f",
+        "position": "top right",
+        "displayTime": "4",
+        "highlight": "#e67e22",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "className": "",
+        "topic": "",
+        "name": "Notification secousse",
+        "x": 1460,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "n_ui_secousse",
+        "type": "ui_text",
+        "z": "a8de9c70f7c0c84f",
+        "group": "dashboard_group_status",
+        "order": 2,
+        "width": "6",
+        "height": "1",
+        "name": "Dernière secousse",
+        "label": "Dernière secousse",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 1450,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "id": "n_inject_index",
+        "type": "inject",
+        "z": "a8de9c70f7c0c84f",
+        "name": "Créer index horodatage (au démarrage)",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "once": true,
+        "onceDelay": "2",
+        "topic": "CREATE INDEX IF NOT EXISTS idx_measurements_ts ON measurements(timestamp);",
+        "x": 1030,
+        "y": 400,
+        "wires": [
+            [
+                "n_sqlite_create"
+            ]
+        ]
     }
 ]
