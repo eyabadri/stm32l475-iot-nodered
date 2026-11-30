@@ -2,26 +2,8 @@
 /**
   ******************************************************************************
   * @file           : main.c
-  * @brief          : Télémétrie IoT STM32L475 - Projet Réseaux Locaux (RL)
-  * @authors        : Eya Badri, Sabrine Masmoudi, Sarra Mihoub (3GE)
-  * @details        : Acquisition périodique des capteurs environnementaux
-  *                   (HTS221 : température/humidité, LPS22HB : pression) et de
-  *                   la centrale inertielle (LSM6DSL : détection de secousses).
-  *                   Transmission via le module Wi-Fi Inventek ISM43362 en
-  *                   MQTT 3.1.1 (trames construites à la main).
-  *
-  *                   Robustesse :
-  *                   - machine d'états réseau Wi-Fi -> TCP -> MQTT avec
-  *                     reconnexion automatique toutes les 5 s ;
-  *                   - Last Will (LWT) : le broker publie "offline" sur /etat
-  *                     si la carte disparaît ; la carte publie "online" (retenu)
-  *                     à chaque connexion ;
-  *                   - watchdog indépendant (IWDG, ~32 s) ;
-  *                   - LED2 : allumée = MQTT connecté, clignote = hors ligne ;
-  *                   - cadence de publication fixe de 1 s (HAL_GetTick).
-  *
-  *                   Topics publiés : /temperature, /humidite, /pression,
-  *                   /secousse (amplitude en mg), /etat (online/offline).
+  * @brief          : STM32L475 IoT Node Telemetry
+  * @authors        : Eya Badri, Sabrine Masmoudi, Sarra Mihoub
   ******************************************************************************
   */
 /* USER CODE END Header */
@@ -46,24 +28,23 @@
 /* USER CODE BEGIN PTD */
 typedef enum
 {
-  NET_WIFI_DOWN = 0,   /* pas associé au point d'accès            */
-  NET_TCP_DOWN,        /* associé, mais pas de session MQTT        */
-  NET_MQTT_UP          /* socket TCP ouvert et CONNACK accepté     */
+  NET_WIFI_DOWN = 0,
+  NET_TCP_DOWN,
+  NET_MQTT_UP
 } NetState_t;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define MOTION_ENABLED       1      /* 0 = ne pas utiliser les capteurs inertiels      */
-#define WIFI_ENABLED         1      /* 0 = pas de Wi-Fi : affichage série uniquement  */
+#define MOTION_ENABLED       1
+#define WIFI_ENABLED         1
 
-/* Secousse détectée si |a|^2 > (1,5 g)^2, en mg^2. Au repos |a|^2 ~ 1 000 000. */
 #define SHAKE_THRESHOLD_MG2  2250000UL
-#define SHAKE_HOLD_MS        1000U  /* une seule alerte par seconde au maximum     */
+#define SHAKE_HOLD_MS        1000U
 
-#define SENSOR_PERIOD_MS     1000U  /* période de publication T/H/P                */
-#define MOTION_PERIOD_MS     50U    /* période de lecture de l'accéléromètre       */
-#define NET_RETRY_MS         5000U  /* délai entre deux tentatives de reconnexion  */
+#define SENSOR_PERIOD_MS     1000U
+#define MOTION_PERIOD_MS     50U
+#define NET_RETRY_MS         5000U
 #define TCP_FAILS_BEFORE_WIFI_RESET 3U
 
 #define MQTT_CLIENT_ID       "stm32l475"
@@ -98,9 +79,9 @@ UART_HandleTypeDef huart3;
 PCD_HandleTypeDef hpcd_USB_OTG_FS;
 
 /* USER CODE BEGIN PV */
-static char msg[160];                       /* tampon des messages console  */
+static char msg[160];
 static NetState_t net_state = NET_WIFI_DOWN;
-static uint32_t   net_next_try = 0;         /* instant de la prochaine tentative */
+static uint32_t   net_next_try = 0;
 static uint32_t   tcp_fail_count = 0;
 static uint8_t    wifi_module_ok = 0;
 /* USER CODE END PV */
@@ -133,29 +114,21 @@ static void     publish_sensors(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-/* ======================== Utilitaires ==================================== */
-
 static void uart_print(const char *s)
 {
   HAL_UART_Transmit(&huart1, (uint8_t *)s, (uint16_t)strlen(s), HAL_MAX_DELAY);
 }
 
-/*
- * Watchdog indépendant (IWDG), cadencé par le LSI (~32 kHz) :
- * prescaler /256 et rechargement 4095 -> ~32 s. Le délai est volontairement
- * long car l'association Wi-Fi peut bloquer plusieurs secondes.
- * Programmation directe des registres (le module HAL IWDG n'est pas inclus).
- */
 static void watchdog_init(void)
 {
-  DBGMCU->APB1FZR1 |= DBGMCU_APB1FZR1_DBG_IWDG_STOP;  /* gelé pendant le débogage */
-  IWDG->KR  = 0xCCCCU;                 /* démarrage du watchdog             */
-  IWDG->KR  = 0x5555U;                 /* déverrouillage de PR et RLR       */
-  IWDG->PR  = 6U;                      /* prescaler /256                    */
-  IWDG->RLR = 4095U;                   /* valeur de rechargement maximale   */
+  DBGMCU->APB1FZR1 |= DBGMCU_APB1FZR1_DBG_IWDG_STOP;
+  IWDG->KR  = 0xCCCCU;
+  IWDG->KR  = 0x5555U;
+  IWDG->PR  = 6U;
+  IWDG->RLR = 4095U;
   uint32_t t0 = HAL_GetTick();
   while ((IWDG->SR != 0U) && ((HAL_GetTick() - t0) < 100U)) { }
-  IWDG->KR  = 0xAAAAU;                 /* premier rafraîchissement          */
+  IWDG->KR  = 0xAAAAU;
 }
 
 static void watchdog_refresh(void)
@@ -163,7 +136,6 @@ static void watchdog_refresh(void)
   IWDG->KR = 0xAAAAU;
 }
 
-/* LED2 : allumée fixe = MQTT connecté ; clignotement 2 Hz = hors ligne. */
 static void led_update(void)
 {
   if (net_state == NET_MQTT_UP)
@@ -177,7 +149,6 @@ static void led_update(void)
   }
 }
 
-/* Racine carrée entière (pour convertir |a|^2 en mg). */
 static uint32_t isqrt32(uint32_t x)
 {
   uint32_t r = 0, bit = 1UL << 30;
@@ -191,9 +162,6 @@ static uint32_t isqrt32(uint32_t x)
   return r;
 }
 
-/* ======================== Client MQTT 3.1.1 ============================== */
-
-/* Encodage de la "Remaining Length" (1 à 4 octets, 7 bits par octet). */
 static uint16_t mqtt_encode_len(uint8_t *buf, uint32_t len)
 {
   uint16_t n = 0;
@@ -207,7 +175,6 @@ static uint16_t mqtt_encode_len(uint8_t *buf, uint32_t len)
   return n;
 }
 
-/* Écrit une chaîne MQTT : longueur sur 2 octets (big-endian) + caractères. */
 static uint16_t mqtt_put_string(uint8_t *buf, const char *s)
 {
   uint16_t l = (uint16_t)strlen(s);
@@ -227,33 +194,23 @@ static uint8_t mqtt_send(const uint8_t *pkt, uint16_t len)
   return (sent == len) ? 1U : 0U;
 }
 
-/*
- * Trame CONNECT avec Last Will :
- *   drapeaux 0x26 = Will Retain (0x20) | Will Flag (0x04) | Clean Session (0x02)
- *   charge utile  = ClientID, Will Topic "/etat", Will Message "offline".
- * Si la carte disparaît sans DISCONNECT (coupure, reset), le broker publie
- * lui-même "offline" sur /etat après 1,5 x KeepAlive.
- * Retourne 1 si le CONNACK indique "connexion acceptée".
- */
 static uint8_t MQTT_Connect(void)
 {
   uint8_t var[160];
   uint16_t v = 0;
-  uint8_t flags = 0x26;                           /* Will Retain | Will | Clean */
+  uint8_t flags = 0x26;
 #if defined(MQTT_USERNAME) && defined(MQTT_PASSWORD)
-  flags |= 0xC0;                                  /* User Name + Password    */
+  flags |= 0xC0;
 #endif
 
-  /* En-tête variable */
-  v += mqtt_put_string(&var[v], "MQTT");          /* nom du protocole        */
-  var[v++] = 0x04;                                /* niveau 4 = MQTT 3.1.1   */
-  var[v++] = flags;                               /* drapeaux (voir ci-dessus) */
+  v += mqtt_put_string(&var[v], "MQTT");
+  var[v++] = 0x04;
+  var[v++] = flags;
   var[v++] = (uint8_t)(MQTT_KEEPALIVE_S >> 8);
   var[v++] = (uint8_t)(MQTT_KEEPALIVE_S & 0xFFU);
-  /* Charge utile (ordre imposé par la norme) */
   v += mqtt_put_string(&var[v], MQTT_CLIENT_ID);
-  v += mqtt_put_string(&var[v], TOPIC_ETAT);      /* Will Topic              */
-  v += mqtt_put_string(&var[v], "offline");       /* Will Message            */
+  v += mqtt_put_string(&var[v], TOPIC_ETAT);
+  v += mqtt_put_string(&var[v], "offline");
 #if defined(MQTT_USERNAME) && defined(MQTT_PASSWORD)
   v += mqtt_put_string(&var[v], MQTT_USERNAME);
   v += mqtt_put_string(&var[v], MQTT_PASSWORD);
@@ -261,7 +218,7 @@ static uint8_t MQTT_Connect(void)
 
   uint8_t pkt[168];
   uint16_t n = 0;
-  pkt[n++] = 0x10;                                /* type CONNECT            */
+  pkt[n++] = 0x10;
   n += mqtt_encode_len(&pkt[n], v);
   memcpy(&pkt[n], var, v);
   n += v;
@@ -272,7 +229,6 @@ static uint8_t MQTT_Connect(void)
     return 0;
   }
 
-  /* CONNACK attendu : 20 02 00 00 (dernier octet = code retour, 0 = accepté) */
   uint8_t rx[4] = {0};
   uint16_t got = 0;
   WIFI_ReceiveData(MQTT_SOCKET, rx, sizeof(rx), &got, MQTT_TIMEOUT_MS);
@@ -287,11 +243,6 @@ static uint8_t MQTT_Connect(void)
   return 0;
 }
 
-/*
- * Trame PUBLISH en QoS 0 (pas d'identifiant de paquet) :
- *   octet 0 = 0x30 | retain ; longueur restante ; topic ; charge utile.
- * Retourne 1 si la trame a été entièrement transmise au module Wi-Fi.
- */
 static uint8_t MQTT_Publish(const char *topic, const char *payload, uint8_t retain)
 {
   uint8_t pkt[128];
@@ -299,7 +250,7 @@ static uint8_t MQTT_Publish(const char *topic, const char *payload, uint8_t reta
   uint32_t plen = strlen(payload);
   uint32_t rem  = 2U + tlen + plen;
 
-  if (rem + 5U > sizeof(pkt))                      /* protection du tampon    */
+  if (rem + 5U > sizeof(pkt))
   {
     return 0;
   }
@@ -334,7 +285,6 @@ static uint8_t wifi_module_init(void)
            fw, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   uart_print(msg);
 
-  /* Scan : quels réseaux le module voit-il ? */
   static WIFI_APs_t aps;
   int found = 0;
   memset(&aps, 0, sizeof(aps));
@@ -363,7 +313,6 @@ static uint8_t wifi_module_init(void)
   return 1;
 }
 
-/* Association au point d'accès, puis affichage de l'IP et ping de la passerelle. */
 static uint8_t wifi_join(void)
 {
   snprintf(msg, sizeof(msg), "WiFi: joining %s ...\r\n", WIFI_SSID);
@@ -400,7 +349,6 @@ static uint8_t wifi_join(void)
   return 1;
 }
 
-/* Perte de la session MQTT : fermeture du socket et nouvelle tentative plus tard. */
 static void net_lost(const char *reason)
 {
   snprintf(msg, sizeof(msg), "NET: connection lost (%s), retry in %lu s\r\n",
@@ -411,14 +359,6 @@ static void net_lost(const char *reason)
   net_next_try = HAL_GetTick() + NET_RETRY_MS;
 }
 
-/*
- * Machine d'états réseau, appelée à chaque tour de boucle.
- *   NET_WIFI_DOWN : association au point d'accès ;
- *   NET_TCP_DOWN  : ouverture du socket TCP puis CONNECT MQTT ;
- *                   après 3 échecs, on refait l'association Wi-Fi ;
- *   NET_MQTT_UP   : rien à faire (une erreur d'envoi ramène à NET_TCP_DOWN).
- * Les tentatives sont espacées de NET_RETRY_MS.
- */
 static void net_task(void)
 {
   if (net_state == NET_MQTT_UP)
@@ -427,7 +367,7 @@ static void net_task(void)
   }
   if ((int32_t)(HAL_GetTick() - net_next_try) < 0)
   {
-    return;                                       /* pas encore l'heure      */
+    return;
   }
   net_next_try = HAL_GetTick() + NET_RETRY_MS;
 
@@ -444,8 +384,7 @@ static void net_task(void)
     tcp_fail_count = 0;
   }
 
-  /* net_state == NET_TCP_DOWN */
-  uint8_t broker_ip[4] = BROKER_IP;   /* défini par profil dans wifi_credentials.h */
+  uint8_t broker_ip[4] = BROKER_IP;
   watchdog_refresh();
   if (WIFI_OpenClientConnection(MQTT_SOCKET, WIFI_TCP_PROTOCOL, "broker",
                                 broker_ip, BROKER_PORT, 0) == WIFI_STATUS_OK)
@@ -475,16 +414,12 @@ static void net_task(void)
   }
 }
 
-/* ======================== Mesures ======================================== */
-
-/* Lecture T/H/P, affichage console et publication sur les trois topics. */
 static void publish_sensors(void)
 {
   float temp  = BSP_TSENSOR_ReadTemp();
   float hum   = BSP_HSENSOR_ReadHumidity();
   float press = BSP_PSENSOR_ReadPressure();
 
-  /* Formatage en entiers (évite le support printf des flottants) */
   int32_t t100 = (int32_t)(temp * 100.0f);
   int32_t h100 = (int32_t)(hum * 100.0f);
   int32_t p10  = (int32_t)(press * 10.0f);
@@ -556,7 +491,6 @@ int main(void)
   }
   __HAL_RCC_CLEAR_RESET_FLAGS();
 
-  /* Initialisation des capteurs (0 = OK) */
   uint32_t st_t = BSP_TSENSOR_Init();
   uint32_t st_h = BSP_HSENSOR_Init();
   uint32_t st_p = BSP_PSENSOR_Init();
@@ -593,11 +527,10 @@ int main(void)
     led_update();
 
 #if WIFI_ENABLED
-    net_task();                                   /* (re)connexion si besoin */
+    net_task();
 #endif
 
 #if MOTION_ENABLED
-    /* --- Partie rapide (50 ms) : accéléromètre et détection de secousse --- */
     if ((int32_t)(HAL_GetTick() - next_motion) >= 0)
     {
       next_motion += MOTION_PERIOD_MS;
@@ -609,7 +542,7 @@ int main(void)
       if ((m2 > SHAKE_THRESHOLD_MG2) && ((int32_t)(HAL_GetTick() - shake_until) >= 0))
       {
         char amp[12];
-        snprintf(amp, sizeof(amp), "%lu", (unsigned long)isqrt32(m2));   /* en mg */
+        snprintf(amp, sizeof(amp), "%lu", (unsigned long)isqrt32(m2));
         snprintf(msg, sizeof(msg), "*** SHAKE detected (|a| = %s mg) ***\r\n", amp);
         uart_print(msg);
         if ((net_state == NET_MQTT_UP) && !MQTT_Publish(TOPIC_SECOUSSE, amp, 0U))
@@ -621,13 +554,12 @@ int main(void)
     }
 #endif
 
-    /* --- Partie lente (cadence fixe de 1 s) : T, H, P --- */
     if ((int32_t)(HAL_GetTick() - next_sensor) >= 0)
     {
       next_sensor += SENSOR_PERIOD_MS;
       if ((int32_t)(HAL_GetTick() - next_sensor) >= 0)
       {
-        next_sensor = HAL_GetTick() + SENSOR_PERIOD_MS;   /* retard (reconnexion) : on recale */
+        next_sensor = HAL_GetTick() + SENSOR_PERIOD_MS;
       }
       publish_sensors();
 
@@ -1105,7 +1037,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 
 void SPI3_IRQHandler(void)
 {
-  HAL_SPI_IRQHandler(&hspi);     /* handle du driver Wi-Fi, pas hspi3 */
+  HAL_SPI_IRQHandler(&hspi);
 }
 /* USER CODE END 4 */
 
@@ -1116,7 +1048,6 @@ void SPI3_IRQHandler(void)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
-  /* Erreur fatale : LED2 clignote rapidement ; le watchdog redémarre la carte. */
   __disable_irq();
   while (1)
   {
